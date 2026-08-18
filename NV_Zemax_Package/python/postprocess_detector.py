@@ -17,15 +17,14 @@ import sys
 
 
 PATTERNS = [
-    r"Total\s+flux\s*(?:in\s+position\s+space)?\s*[:：]\s*([0-9.eE+-]+)\s*W",
-    r"Total\s+Power\s*[:：]\s*([0-9.eE+-]+)\s*W",
-    r"总功率\s*[:：]\s*([0-9.eE+-]+)",
-    r"Peak\s+Irradiance",  # 哨兵：说明确实是 Detector Viewer 文本
+    r"Total\s+flux\s*(?:in\s+position\s+space)?\s*[:：=]\s*([0-9.eE+-]+)\s*W",
+    r"Total\s+Power\s*[:：=]\s*([0-9.eE+-]+)\s*W",
+    r"总功率\s*[:：=]\s*([0-9.eE+-]+)",
 ]
 
 HIT_PATTERNS = [
-    r"Total\s+(?:number\s+of\s+)?(?:hits|rays)\s*[:：]\s*([0-9,]+)",
-    r"击中光线总数\s*[:：]\s*([0-9,]+)",
+    r"Total\s+(?:number\s+of\s+)?(?:hits|rays)\s*[:：=]\s*([0-9,]+)",
+    r"击中光线总数\s*[:：=]\s*([0-9,]+)",
 ]
 
 
