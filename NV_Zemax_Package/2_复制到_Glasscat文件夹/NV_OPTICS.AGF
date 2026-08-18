@@ -1,0 +1,30 @@
+NM DIAMOND_NV 2 0 2.417506 55.37 0 0 0
+GC Diamond Sellmeier (F. Peter 1923). n(532nm)=2.4260 n(690nm)=2.4070
+ED 1.0 1.0 3.52 0.0 0
+CD 0.3306 0.030625 4.3356 0.011236 0 0 0 0 0 0
+TD 0 0 0 0 0 0 20
+OD - 1 1 1 1 1
+LD 0.3 2.5
+IT 0.3 1 10
+IT 1.0 1 10
+IT 2.5 1 10
+NM SILICA_CORE 1 0 1.458 90.0 0 0 0
+GC Constant-index pure silica core per datasheet n=1.458 (fig.2)
+ED 0.5 0.5 2.2 0.0 0
+CD 2.125764 0 0 0 0 0 0 0 0 0
+TD 0 0 0 0 0 0 20
+OD - 1 1 1 1 1
+LD 0.3 2.5
+IT 0.3 1 10
+IT 1.0 1 10
+IT 2.5 1 10
+NM FLUORO_CLAD 1 0 1.353 90.0 0 0 0
+GC Constant-index fluoroacrylate cladding n=1.353 (fig.2). For strict NA=0.46 use 1.3838
+ED 0.5 0.5 1.4 0.0 0
+CD 1.830609 0 0 0 0 0 0 0 0 0
+TD 0 0 0 0 0 0 20
+OD - 1 1 1 1 1
+LD 0.3 2.5
+IT 0.3 1 10
+IT 1.0 1 10
+IT 2.5 1 10
