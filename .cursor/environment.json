@@ -1,0 +1,14 @@
+{
+  "name": "ODMR / NV Measurement Console",
+  "install": "pip3 install --user -r requirements.txt httpx && cd frontend && npm install",
+  "terminals": [
+    {
+      "name": "backend",
+      "command": "python3 main.py"
+    },
+    {
+      "name": "frontend",
+      "command": "cd frontend && npm run dev"
+    }
+  ]
+}
