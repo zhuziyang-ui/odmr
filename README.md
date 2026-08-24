@@ -7,6 +7,7 @@
 - `backend/`：FastAPI 后端，负责设备发现、连接、参数保存和模拟数据
 - `frontend/`：Vite React 前端，负责页面路由、表单、图表和交互
 - `main.py`：后端启动入口
+- `docs/laser_python_control_survey.md`：CNI MGL-U-532 与 Cobolt 0532-05-01-0500-700 的官方 Python / 驱动调研
 
 ## 前端页面
 
