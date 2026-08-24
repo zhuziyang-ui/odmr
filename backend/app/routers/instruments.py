@@ -4,6 +4,8 @@ from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
 from backend.app.schemas.instruments import (
     LabOneServerConfig,
+    LaserConfigRequest,
+    LaserConnectRequest,
     LockinChannelConfig,
     LockinConnectRequest,
     MicrowaveConfigRequest,
@@ -100,3 +102,28 @@ async def trigger_microwave_sweep() -> dict:
 @router.post("/microwave/sweep/stop")
 async def stop_microwave_sweep() -> dict:
     return manager.stop_microwave_sweep_trigger()
+
+
+@router.get("/laser/discover")
+async def discover_lasers() -> dict:
+    return manager.discover_lasers()
+
+
+@router.post("/laser/connect")
+async def connect_laser(request: LaserConnectRequest) -> dict:
+    return manager.connect_laser(request)
+
+
+@router.post("/laser/disconnect")
+async def disconnect_laser() -> dict:
+    return manager.disconnect_laser()
+
+
+@router.post("/laser/config")
+async def update_laser(request: LaserConfigRequest) -> dict:
+    return manager.update_laser(request)
+
+
+@router.get("/laser/status")
+async def laser_status() -> dict:
+    return manager.get_laser_status()

@@ -9,6 +9,7 @@ import {
   NumberInput,
   SimpleGrid,
   Stack,
+  Switch,
   Text,
   TextInput,
   Select,
@@ -60,6 +61,10 @@ export default function DevicePage() {
   const [timeoutMs, setTimeoutMs] = useState(3000);
   const [discoverResult, setDiscoverResult] = useState({ visible: [], connected: [] });
   const [resources, setResources] = useState([]);
+  const [laserPort, setLaserPort] = useState("SIM");
+  const [laserSimulate, setLaserSimulate] = useState(true);
+  const [laserMaxPower, setLaserMaxPower] = useState(500);
+  const [laserPorts, setLaserPorts] = useState([]);
 
   const capabilityBadges = useMemo(() => {
     if (!data) {
@@ -68,12 +73,16 @@ export default function DevicePage() {
     return [
       data.capabilities.zhinst_toolkit ? "zhinst-toolkit ready" : "zhinst-toolkit missing",
       data.capabilities.pyvisa ? "PyVISA ready" : "PyVISA missing",
+      data.capabilities.cobolt ? "Cobolt ready" : "Cobolt missing",
     ];
   }, [data]);
 
   const act = async (runner, successMessage) => {
     try {
-      await runner();
+      const result = await runner();
+      if (result && result.success === false) {
+        throw new Error(result.message || "操作失败");
+      }
       notifications.show({ color: "teal", title: "操作成功", message: successMessage });
       await refresh();
     } catch (err) {
@@ -101,7 +110,7 @@ export default function DevicePage() {
           <Text className="eyebrow">Step 1</Text>
           <Text className="page-title">设备发现与连接</Text>
           <Text c="dimmed" maw={860}>
-            先在这里完成设备发现、连接和断开。锁相与微波的详细参数分别放在后续独立页面，避免实验页里混入连接管理。
+            先在这里完成设备发现、连接和断开。锁相、微波和激光的详细参数分别放在后续独立页面。
           </Text>
         </div>
         <Group gap="xs">
@@ -119,7 +128,7 @@ export default function DevicePage() {
         </Alert>
       ) : null}
 
-      <SimpleGrid cols={{ base: 1, md: 3 }}>
+      <SimpleGrid cols={{ base: 1, md: 4 }}>
         <MetricCard
           label="LabOne Server"
           value={`${data.lockin.server_host}:${data.lockin.server_port}`}
@@ -134,6 +143,15 @@ export default function DevicePage() {
           label="微波源"
           value={data.microwave.connected ? data.microwave.address : "未连接"}
           hint={data.microwave.connected ? data.microwave.idn || "Connected" : "等待连接"}
+        />
+        <MetricCard
+          label="Cobolt 激光"
+          value={data.laser?.connected ? data.laser.port : "未连接"}
+          hint={
+            data.laser?.connected
+              ? `${data.laser.simulate ? "模拟" : "真机"} ${data.laser.model || ""}`
+              : "默认 SIM 可先联调"
+          }
         />
       </SimpleGrid>
 
@@ -167,7 +185,7 @@ export default function DevicePage() {
             </SimpleGrid>
 
             <Group mt="md">
-              <Button
+                <Button
                 onClick={() =>
                   act(async () => {
                     const result = await api.discoverLockins({
@@ -176,6 +194,7 @@ export default function DevicePage() {
                       hf2: hf2 === "true",
                     });
                     setDiscoverResult(result.data);
+                    return result;
                   }, "锁相设备扫描完成")
                 }
               >
@@ -239,6 +258,7 @@ export default function DevicePage() {
                   act(async () => {
                     const result = await api.discoverMicrowaves();
                     setResources(result.data.resources || []);
+                    return result;
                   }, "VISA 资源扫描完成")
                 }
               >
@@ -289,6 +309,99 @@ export default function DevicePage() {
           </SectionCard>
         </Grid.Col>
       </Grid>
+
+      <SectionCard
+        title="Cobolt Samba 激光"
+        description="默认模拟口 SIM，无真机也能联调 Python 协议。真机用控制器 mini-USB 虚拟 COM，Windows 10/11 一般免驱。不要和 Cobolt Monitor 同时占同一个口。"
+        badge="0532-05-01-0500-700"
+      >
+        <Group>
+          <Button
+            onClick={() =>
+              act(async () => {
+                const result = await api.discoverLasers();
+                setLaserPorts(result.data.ports || []);
+                return result;
+              }, "激光串口扫描完成")
+            }
+          >
+            扫描激光串口
+          </Button>
+          {data.laser?.connected ? (
+            <Button color="red" variant="light" onClick={() => act(() => api.disconnectLaser(), "激光器已断开")}>
+              断开激光
+            </Button>
+          ) : null}
+        </Group>
+
+        <Group mt="lg" gap="sm">
+          {laserPorts.length ? (
+            laserPorts.map((item) => (
+              <Button
+                key={`${item.port}-${item.hwid || item.label}`}
+                variant="light"
+                color="gray"
+                radius="xl"
+                onClick={() => {
+                  setLaserPort(item.port);
+                  if (item.port === "SIM") {
+                    setLaserSimulate(true);
+                  }
+                }}
+              >
+                {item.label || item.port}
+              </Button>
+            ))
+          ) : (
+            <Text c="dimmed" size="sm">
+              暂无串口。可先用 SIM 模拟连接。
+            </Text>
+          )}
+        </Group>
+
+        <SimpleGrid cols={{ base: 1, md: 3 }} mt="lg">
+          <TextInput
+            label="Port"
+            value={laserPort}
+            onChange={(event) => setLaserPort(event.currentTarget.value)}
+            placeholder="SIM / COM5 / /dev/ttyUSB0"
+          />
+          <NumberInput
+            label="功率上限 (mW)"
+            min={1}
+            max={5000}
+            value={laserMaxPower}
+            onChange={(value) => setLaserMaxPower(Number(value) || 500)}
+          />
+          <Switch
+            mt={28}
+            label="模拟模式"
+            checked={laserSimulate}
+            onChange={(event) => setLaserSimulate(event.currentTarget.checked)}
+          />
+        </SimpleGrid>
+
+        <Group mt="md">
+          <Button
+            variant="gradient"
+            gradient={{ from: "cyan", to: "teal" }}
+            onClick={() =>
+              act(
+                () =>
+                  api.connectLaser({
+                    port: laserPort,
+                    simulate: laserSimulate || laserPort.toUpperCase() === "SIM",
+                    max_power_mw: laserMaxPower,
+                    model: "0532-05-01-0500-700",
+                  }),
+                `已连接激光器 ${laserPort}`,
+              )
+            }
+          >
+            连接激光
+          </Button>
+        </Group>
+      </SectionCard>
 
       <SectionCard title="系统日志" description="设备发现、连接、断开与报错统一记录。">
         <LogPanel logs={data.logs} />

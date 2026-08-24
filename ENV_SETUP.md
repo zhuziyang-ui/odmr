@@ -126,6 +126,7 @@ python -m pip install -r requirements.txt
 - `fastapi` / `uvicorn`：Web API  
 - `numpy` / `pydantic` / `openpyxl`：数值与数据  
 - `pyvisa` / `pyvisa-py`：通用仪器通信  
+- `pyserial`：Cobolt Samba 虚拟 COM / RS-232（无真机可用 SIM 模拟）  
 - `zhinst-toolkit`：苏黎世仪器（无真机也可先装上）
 
 ### 自检后端能否导入

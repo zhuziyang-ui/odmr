@@ -40,12 +40,19 @@ from backend.app.schemas.instruments import (
     CurrentScanRequest,
     CurrentTrackingRequest,
     LabOneServerConfig,
+    LaserConfigRequest,
+    LaserConnectRequest,
     LockinChannelConfig,
     LockinConnectRequest,
     MicrowaveConfigRequest,
     MicrowaveConnectRequest,
     ODMRRequest,
     SensitivityRequest,
+)
+from backend.app.services.cobolt_laser import (
+    CoboltLaserController,
+    CoboltLaserError,
+    serial as cobolt_serial,
 )
 from backend.app.services.dual_peak_tracker import (
     CurrentTrackingError,
@@ -223,6 +230,8 @@ class InstrumentManager:
         self.microwave_lock = threading.RLock()
         self.microwave_sweep_stop_event = threading.Event()
         self.microwave_sweep_thread: threading.Thread | None = None
+        self.laser = CoboltLaserController()
+        self.laser_lock = threading.RLock()
         self.current_tracking_recordings = CurrentTrackingRecordingManager(
             Path(__file__).resolve().parents[3] / "data" / "current_tracking"
         )
@@ -266,6 +275,10 @@ class InstrumentManager:
                 "dwell_ms": 0.0,
                 "message": "",
             },
+        }
+        self.laser_state: dict[str, Any] = {
+            **self.laser.snapshot(),
+            "available_ports": [],
         }
         self.measurement_state: dict[str, Any] = {
             "running": False,
@@ -5437,6 +5450,110 @@ class InstrumentManager:
             },
         }
 
+    def _refresh_laser_state(self) -> dict[str, Any]:
+        snapshot = self.laser.snapshot()
+        snapshot["available_ports"] = list(self.laser_state.get("available_ports") or [])
+        self.laser_state = snapshot
+        return snapshot
+
+    def discover_lasers(self) -> dict[str, Any]:
+        ports = CoboltLaserController.discover()
+        self.laser_state["available_ports"] = ports
+        self._log(f"激光串口扫描完成，共 {len(ports)} 个候选。")
+        return {
+            "success": True,
+            "message": "已获取 Cobolt 串口候选列表。",
+            "data": {"ports": ports},
+        }
+
+    def connect_laser(self, request: LaserConnectRequest) -> dict[str, Any]:
+        with self.laser_lock:
+            try:
+                status = self.laser.connect(
+                    port=request.port,
+                    simulate=request.simulate,
+                    baudrate=request.baudrate,
+                    timeout_s=request.timeout_s,
+                    serial_number=request.serial_number,
+                    max_power_mw=request.max_power_mw,
+                    model=request.model,
+                )
+            except CoboltLaserError as exc:
+                self.laser.last_error = str(exc)
+                self._refresh_laser_state()
+                self._log(f"激光器连接失败: {exc}", "error")
+                return {
+                    "success": False,
+                    "message": str(exc),
+                    "data": self.laser_state,
+                }
+            self._refresh_laser_state()
+            mode = "模拟" if status.simulate else "真机"
+            self._log(f"Cobolt 已连接 ({mode}): {status.port} {status.model}")
+            return {
+                "success": True,
+                "message": f"已连接 {status.product} {status.model}（{mode} {status.port}）",
+                "data": self.laser_state,
+            }
+
+    def disconnect_laser(self) -> dict[str, Any]:
+        with self.laser_lock:
+            self.laser.disconnect(turn_off=True)
+            self._refresh_laser_state()
+            self._log("Cobolt 激光器已断开，并发送关光命令。")
+            return {
+                "success": True,
+                "message": "已断开激光器并关光。",
+                "data": self.laser_state,
+            }
+
+    def update_laser(self, request: LaserConfigRequest) -> dict[str, Any]:
+        with self.laser_lock:
+            if not self.laser.connected:
+                return {
+                    "success": False,
+                    "message": "激光器未连接。",
+                    "data": self.laser_state,
+                }
+            try:
+                self.laser.apply(
+                    emission_on=request.emission_on,
+                    power_mw=request.power_mw,
+                    mode=request.mode,
+                    current_a=request.current_a,
+                    clear_fault=request.clear_fault,
+                )
+            except CoboltLaserError as exc:
+                self.laser.last_error = str(exc)
+                self._refresh_laser_state()
+                self._log(f"激光器调控失败: {exc}", "error")
+                return {
+                    "success": False,
+                    "message": str(exc),
+                    "data": self.laser_state,
+                }
+            self._refresh_laser_state()
+            self._log(
+                "激光器参数已更新: "
+                f"emission={self.laser_state['emission_on']} "
+                f"P={self.laser_state['power_setpoint_mw']:.1f} mW "
+                f"mode={self.laser_state['mode']}"
+            )
+            return {
+                "success": True,
+                "message": "激光器参数已更新。",
+                "data": self.laser_state,
+            }
+
+    def get_laser_status(self) -> dict[str, Any]:
+        with self.laser_lock:
+            self._refresh_laser_state()
+            return {
+                "success": True,
+                "message": "已返回激光器状态。",
+                "data": self.laser_state,
+            }
+
     def get_dashboard(self) -> dict[str, Any]:
         signal_channels = self._read_signal_channels()
         active_channel = min(self.lockin_state["active_channel"], len(signal_channels) - 1)
@@ -5444,6 +5561,7 @@ class InstrumentManager:
         return {
             "lockin": self.lockin_state,
             "microwave": self.microwave_state,
+            "laser": self.laser_state,
             "measurement": self.measurement_state,
             "signal": active_signal,
             "signal_channels": signal_channels,
@@ -5451,6 +5569,8 @@ class InstrumentManager:
             "capabilities": {
                 "zhinst_toolkit": Session is not None,
                 "pyvisa": pyvisa is not None,
+                "pyserial": cobolt_serial is not None,
+                "cobolt": True,
             },
         }
 

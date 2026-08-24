@@ -82,6 +82,22 @@ export const api = {
     request("/instruments/microwave/sweep/stop", {
       method: "POST",
     }),
+  discoverLasers: () => request("/instruments/laser/discover"),
+  connectLaser: (payload) =>
+    request("/instruments/laser/connect", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  disconnectLaser: () =>
+    request("/instruments/laser/disconnect", {
+      method: "POST",
+    }),
+  saveLaser: (payload) =>
+    request("/instruments/laser/config", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  laserStatus: () => request("/instruments/laser/status"),
   runOdmr: (payload) =>
     request("/measurement/odmr", {
       method: "POST",

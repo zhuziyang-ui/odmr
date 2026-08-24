@@ -111,6 +111,24 @@ class MicrowaveConnectRequest(BaseModel):
     timeout_ms: int = 3000
 
 
+class LaserConnectRequest(BaseModel):
+    port: str = "SIM"
+    serial_number: str = ""
+    baudrate: int = Field(default=115200, ge=9600, le=921600)
+    timeout_s: float = Field(default=1.0, gt=0.0, le=10.0)
+    simulate: bool = True
+    max_power_mw: float = Field(default=500.0, gt=0.0, le=5000.0)
+    model: str = "0532-05-01-0500-700"
+
+
+class LaserConfigRequest(BaseModel):
+    emission_on: bool | None = None
+    power_mw: float | None = Field(default=None, ge=0.0, le=5000.0)
+    mode: Literal["constant_power", "constant_current"] | None = None
+    current_a: float | None = Field(default=None, ge=0.0, le=20.0)
+    clear_fault: bool = False
+
+
 class MicrowaveConfigRequest(BaseModel):
     mode: Literal["cw", "sweep"] = "sweep"
     # How instrument LIST/STEP sweep runs when mode=sweep:

@@ -19,6 +19,7 @@ import {
   IconCpu,
   IconCurrentLocation,
   IconScale,
+  IconSun,
   IconTopologyStar3,
 } from "@tabler/icons-react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -27,6 +28,7 @@ const navItems = [
   { to: "/device", label: "设备连接", subtitle: "发现并连接仪器", icon: IconCpu },
   { to: "/lockin", label: "锁相设置", subtitle: "通道参数和实时曲线", icon: IconAdjustmentsBolt },
   { to: "/microwave", label: "微波设置", subtitle: "CW / Sweep / FM", icon: IconAntennaBars5 },
+  { to: "/laser", label: "激光设置", subtitle: "Cobolt Samba 开关/功率", icon: IconSun },
   { to: "/odmr", label: "ODMR 扫描", subtitle: "两种扫描方式", icon: IconChartLine },
   { to: "/current", label: "电流测量", subtitle: "标定与自动测量", icon: IconCurrentLocation },
   { to: "/state-estimation", label: "状态估计电流", subtitle: "EKF / UKF 双峰预测", icon: IconTopologyStar3 },
@@ -89,11 +91,11 @@ function Sidebar({ onNavigate }) {
               Workflow
             </Text>
             <Text c="dimmed" mt={6} size="sm">
-              先连接设备，再配置锁相和微波参数，最后执行 ODMR 或电流测量。
+              先连接设备，再配置锁相、微波和激光，最后执行 ODMR 或电流测量。
             </Text>
           </div>
           <Badge variant="light" color="cyan" size="lg">
-            7 Pages
+            8 Pages
           </Badge>
         </Group>
       </Box>
